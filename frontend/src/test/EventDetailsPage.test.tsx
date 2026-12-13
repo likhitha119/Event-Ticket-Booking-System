@@ -24,12 +24,14 @@ const mockEvent = {
   eventCode: 'EVT-LIVE-01',
   name: 'Symphony Live Gala',
   venue: 'Grand Theater',
+  city: 'Mumbai',
   category: 'Music',
   description: 'A night of classical and modern orchestral arrangements.',
   dateTime: new Date(Date.now() + 86400000 * 7).toISOString(),
-  ticketPrice: 50,
+  ticketPrice: 500,
   totalSeats: 100,
   availableSeats: 10,
+  status: 'ACTIVE' as const,
   createdAt: new Date().toISOString(),
   updatedAt: new Date().toISOString(),
 };
@@ -55,6 +57,7 @@ function renderEventDetails() {
       <MemoryRouter initialEntries={['/events/evt-1']}>
         <Routes>
           <Route path="/events/:id" element={<EventDetailsPage />} />
+          <Route path="/checkout/:bookingId" element={<div>UPI Checkout Route</div>} />
         </Routes>
       </MemoryRouter>
     </AuthContext.Provider>,
@@ -66,7 +69,7 @@ describe('EventDetailsPage', () => {
     vi.clearAllMocks();
   });
 
-  it('calculates total price dynamically and submits booking', async () => {
+  it('calculates total price dynamically in INR and continues to UPI payment checkout', async () => {
     const user = userEvent.setup();
     vi.mocked(eventsApi.getById).mockResolvedValue(mockEvent);
     vi.mocked(bookingsApi.book).mockResolvedValue({
@@ -74,30 +77,30 @@ describe('EventDetailsPage', () => {
       userId: 'u1',
       eventId: 'evt-1',
       tickets: 3,
-      totalPrice: 150,
+      totalPrice: 1500,
       bookedAt: new Date().toISOString(),
-      status: 'CONFIRMED',
+      expiresAt: new Date(Date.now() + 600_000).toISOString(),
+      status: 'PENDING',
       event: { ...mockEvent, availableSeats: 7 },
     });
 
     renderEventDetails();
 
     expect(await screen.findByText('Symphony Live Gala')).toBeInTheDocument();
-    expect(screen.getByTestId('total-amount')).toHaveTextContent('$50.00');
+    expect(screen.getByTestId('total-amount')).toHaveTextContent('₹500.00');
 
     const incrementBtn = screen.getByRole('button', { name: /increase tickets/i });
     await user.click(incrementBtn);
     await user.click(incrementBtn);
 
-    expect(screen.getByTestId('total-amount')).toHaveTextContent('$150.00');
+    expect(screen.getByTestId('total-amount')).toHaveTextContent('₹1,500.00');
 
-    await user.click(screen.getByRole('button', { name: /confirm booking/i }));
+    await user.click(screen.getByRole('button', { name: /continue to payment/i }));
 
     await waitFor(() => {
       expect(bookingsApi.book).toHaveBeenCalledWith('evt-1', 3);
     });
 
-    expect(await screen.findByText(/booking confirmed/i)).toBeInTheDocument();
-    expect(screen.getByText(/7 seats available/i)).toBeInTheDocument();
+    expect(await screen.findByText('UPI Checkout Route')).toBeInTheDocument();
   });
 });

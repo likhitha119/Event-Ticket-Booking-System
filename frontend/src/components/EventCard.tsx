@@ -9,6 +9,12 @@ const CATEGORY_FALLBACK_IMAGES: Record<string, string> = {
   sports: '/images/event-sports.svg',
   workshop: '/images/event-workshop.svg',
   'food & drink': '/images/event-food.svg',
+  theatre: '/images/event-theatre.svg',
+  comedy: '/images/event-comedy.svg',
+  cultural: '/images/event-cultural.svg',
+  college: '/images/event-college.svg',
+  business: '/images/event-business.svg',
+  'dance & entertainment': '/images/event-dance.svg',
 };
 
 export function resolveEventImage(event: Pick<EventItem, 'imageUrl' | 'category'>): string {
@@ -18,11 +24,14 @@ export function resolveEventImage(event: Pick<EventItem, 'imageUrl' | 'category'
 }
 
 export function formatCurrency(amount: number): string {
-  return `$${amount.toFixed(2)}`;
+  return `₹${amount.toLocaleString('en-IN', {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
 }
 
 export function formatEventDate(iso: string): string {
-  return new Date(iso).toLocaleString(undefined, {
+  return new Date(iso).toLocaleString('en-IN', {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
@@ -43,10 +52,15 @@ export default function EventCard({ event }: { event: EventItem }) {
           alt={event.name}
           className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/70 via-transparent to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-transparent" />
         <span className="absolute left-4 top-4 rounded-full bg-white/95 px-3 py-1 text-xs font-semibold text-indigo-700 shadow-sm backdrop-blur">
           {event.category}
         </span>
+        {event.city && (
+          <span className="absolute right-4 top-4 rounded-full bg-slate-950/75 px-2.5 py-1 text-xs font-medium text-white backdrop-blur">
+            {event.city}
+          </span>
+        )}
         <span className="absolute bottom-3 left-4 rounded-md bg-slate-950/75 px-2.5 py-1 text-xs font-medium text-slate-200">
           {event.eventCode}
         </span>
@@ -64,7 +78,10 @@ export default function EventCard({ event }: { event: EventItem }) {
           </div>
           <div className="flex items-center gap-2">
             <MapPin className="h-4 w-4 shrink-0 text-indigo-500" />
-            <span className="line-clamp-1">{event.venue}</span>
+            <span className="line-clamp-1">
+              {event.venue}
+              {event.city ? `, ${event.city}` : ''}
+            </span>
           </div>
           <div className="flex items-center gap-2">
             <Ticket className="h-4 w-4 shrink-0 text-indigo-500" />
@@ -87,7 +104,7 @@ export default function EventCard({ event }: { event: EventItem }) {
                 : 'bg-indigo-600 text-white shadow-sm hover:bg-indigo-700'
             }`}
           >
-            {soldOut ? 'View Details' : 'Book Tickets'}
+            {soldOut ? 'View Details' : 'Book Now'}
             <ArrowRight className="h-4 w-4" />
           </Link>
         </div>

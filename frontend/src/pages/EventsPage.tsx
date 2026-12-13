@@ -5,7 +5,19 @@ import EventCard from '../components/EventCard';
 import { eventsApi, getErrorMessage } from '../services/api';
 import { EventItem } from '../types';
 
-const CATEGORIES = ['All', 'Technology', 'Music', 'Arts', 'Sports', 'Workshop', 'Food & Drink'];
+const CATEGORIES = [
+  'All',
+  'Music',
+  'Technology',
+  'Sports',
+  'Theatre',
+  'Comedy',
+  'Workshop',
+  'Cultural',
+  'College',
+  'Business',
+  'Dance & Entertainment',
+];
 
 export default function EventsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -16,6 +28,7 @@ export default function EventsPage() {
 
   const [name, setName] = useState(searchParams.get('q') || searchParams.get('name') || '');
   const [venue, setVenue] = useState(searchParams.get('venue') || '');
+  const [city, setCity] = useState(searchParams.get('city') || '');
   const [category, setCategory] = useState(searchParams.get('category') || '');
   const [minPrice, setMinPrice] = useState(searchParams.get('minPrice') || '');
   const [maxPrice, setMaxPrice] = useState(searchParams.get('maxPrice') || '');
@@ -31,9 +44,14 @@ export default function EventsPage() {
       try {
         const q = searchParams.get('q') || '';
         const cat = searchParams.get('category') || '';
-        const hasInitialFilters = Boolean(q || cat);
+        const cityParam = searchParams.get('city') || '';
+        const hasInitialFilters = Boolean(q || cat || cityParam);
         const data = hasInitialFilters
-          ? await eventsApi.search({ q: q || undefined, category: cat || undefined })
+          ? await eventsApi.search({
+              q: q || undefined,
+              category: cat || undefined,
+              city: cityParam || undefined,
+            })
           : await eventsApi.listUpcoming();
         if (active) setEvents(data);
       } catch (err) {
@@ -55,13 +73,21 @@ export default function EventsPage() {
     try {
       const activeCategory = overrides?.category !== undefined ? overrides.category : category;
       const hasAnyFilter = Boolean(
-        name.trim() || venue.trim() || activeCategory || minPrice || maxPrice || startDate || endDate,
+        name.trim() ||
+          venue.trim() ||
+          city.trim() ||
+          activeCategory ||
+          minPrice ||
+          maxPrice ||
+          startDate ||
+          endDate,
       );
 
       const data = hasAnyFilter
         ? await eventsApi.search({
             name: name.trim() || undefined,
             venue: venue.trim() || undefined,
+            city: city.trim() || undefined,
             category: activeCategory || undefined,
             minPrice: minPrice || undefined,
             maxPrice: maxPrice || undefined,
@@ -91,6 +117,7 @@ export default function EventsPage() {
   function handleReset() {
     setName('');
     setVenue('');
+    setCity('');
     setCategory('');
     setMinPrice('');
     setMaxPrice('');
@@ -117,7 +144,7 @@ export default function EventsPage() {
             Upcoming Events
           </h1>
           <p className="mt-2 text-slate-600">
-            Browse concerts, tech conferences, workshops, and live experiences happening near you.
+            Browse concerts, tech conferences, comedy shows, and cultural festivals across cities.
           </p>
         </div>
         <div className="text-sm font-medium text-slate-500">
@@ -153,10 +180,10 @@ export default function EventsPage() {
       >
         <div className="mb-4 flex items-center gap-2 text-sm font-semibold text-slate-800">
           <SlidersHorizontal className="h-4 w-4 text-indigo-600" />
-          <span>Search & Filter Events</span>
+          <span>Search &amp; Filter Events</span>
         </div>
 
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
           <div className="relative">
             <Search className="pointer-events-none absolute left-3 top-3 h-4 w-4 text-slate-400" />
             <input
@@ -167,6 +194,15 @@ export default function EventsPage() {
               className="w-full rounded-xl border border-slate-300 py-2.5 pl-9 pr-3 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
             />
           </div>
+
+          <input
+            type="text"
+            value={city}
+            onChange={(e) => setCity(e.target.value)}
+            placeholder="Filter by city"
+            aria-label="Filter by city"
+            className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+          />
 
           <input
             type="text"
@@ -182,7 +218,7 @@ export default function EventsPage() {
               min="0"
               value={minPrice}
               onChange={(e) => setMinPrice(e.target.value)}
-              placeholder="Min $"
+              placeholder="Min ₹"
               aria-label="Minimum price"
               className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
             />
@@ -191,7 +227,7 @@ export default function EventsPage() {
               min="0"
               value={maxPrice}
               onChange={(e) => setMaxPrice(e.target.value)}
-              placeholder="Max $"
+              placeholder="Max ₹"
               aria-label="Maximum price"
               className="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
             />
@@ -262,7 +298,7 @@ export default function EventsPage() {
           <CalendarX2 className="mx-auto h-12 w-12 text-slate-400" />
           <h3 className="mt-3 text-lg font-semibold text-slate-900">No upcoming events found</h3>
           <p className="mt-1 text-sm text-slate-500">
-            Try adjusting your search keywords, price range, or category filters.
+            Try adjusting your search keywords, city, price range, or category filters.
           </p>
         </div>
       ) : (

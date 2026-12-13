@@ -11,3 +11,25 @@
     @apply font-display tracking-tight;
   }
 }
+
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+  }
+
+  .print-ticket-card {
+    break-inside: avoid;
+    page-break-after: always;
+    box-shadow: none !important;
+  }
+
+  .print-ticket-card:last-child {
+    page-break-after: auto;
+  }
+}

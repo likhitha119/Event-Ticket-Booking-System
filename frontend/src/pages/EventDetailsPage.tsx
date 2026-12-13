@@ -7,18 +7,20 @@ import {
   Ticket,
   Minus,
   Plus,
-  CheckCircle2,
   AlertCircle,
   ShieldCheck,
+  ArrowRight,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
+import { useToast } from '../context/ToastContext';
 import { bookingsApi, eventsApi, getErrorMessage } from '../services/api';
 import { formatCurrency, formatEventDate, resolveEventImage } from '../components/EventCard';
-import { BookingItem, EventItem } from '../types';
+import { EventItem } from '../types';
 
 export default function EventDetailsPage() {
   const { id } = useParams<{ id: string }>();
   const { user } = useAuth();
+  const { showToast } = useToast();
   const navigate = useNavigate();
 
   const [event, setEvent] = useState<EventItem | null>(null);
@@ -28,7 +30,6 @@ export default function EventDetailsPage() {
   const [tickets, setTickets] = useState(1);
   const [submitting, setSubmitting] = useState(false);
   const [bookingError, setBookingError] = useState('');
-  const [confirmedBooking, setConfirmedBooking] = useState<BookingItem | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -62,13 +63,12 @@ export default function EventDetailsPage() {
     setSubmitting(true);
     try {
       const booking = await bookingsApi.book(event.id, tickets);
-      setConfirmedBooking(booking);
-      setEvent((prev) =>
-        prev ? { ...prev, availableSeats: booking.event.availableSeats } : booking.event,
-      );
-      setTickets(1);
+      showToast('Seats reserved! Complete UPI payment within 10 minutes.', 'info');
+      navigate(`/checkout/${booking.id}`);
     } catch (err) {
-      setBookingError(getErrorMessage(err, 'Could not complete booking'));
+      const msg = getErrorMessage(err, 'Could not reserve seats');
+      setBookingError(msg);
+      showToast(msg, 'error');
     } finally {
       setSubmitting(false);
     }
@@ -143,7 +143,7 @@ export default function EventDetailsPage() {
                   <Calendar className="mt-0.5 h-5 w-5 text-indigo-600" />
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                      Date & Time
+                      Date &amp; Time
                     </p>
                     <p className="mt-0.5 text-sm font-medium text-slate-800">
                       {formatEventDate(event.dateTime)}
@@ -154,9 +154,12 @@ export default function EventDetailsPage() {
                   <MapPin className="mt-0.5 h-5 w-5 text-indigo-600" />
                   <div>
                     <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                      Venue
+                      Venue &amp; City
                     </p>
-                    <p className="mt-0.5 text-sm font-medium text-slate-800">{event.venue}</p>
+                    <p className="mt-0.5 text-sm font-medium text-slate-800">
+                      {event.venue}
+                      {event.city ? `, ${event.city}` : ''}
+                    </p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
@@ -176,7 +179,7 @@ export default function EventDetailsPage() {
                 <h2 className="text-lg font-bold text-slate-900">About this event</h2>
                 <p className="mt-2 leading-relaxed text-slate-600">
                   {event.description ||
-                    'Join us for an unforgettable live experience featuring curated programming, reserved seating, and instant digital ticket confirmation.'}
+                    'Join us for an unforgettable live experience featuring curated programming, reserved seating, and instant QR-verified PDF e-tickets.'}
                 </p>
               </div>
             </div>
@@ -197,28 +200,6 @@ export default function EventDetailsPage() {
               </div>
               <span className="text-xs font-medium text-slate-500">per ticket</span>
             </div>
-
-            {confirmedBooking && (
-              <div
-                role="status"
-                className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800"
-              >
-                <div className="flex items-center gap-2 font-bold">
-                  <CheckCircle2 className="h-5 w-5 text-emerald-600" />
-                  <span>Booking Confirmed!</span>
-                </div>
-                <p className="mt-1">
-                  Reserved {confirmedBooking.tickets} ticket(s) for{' '}
-                  {formatCurrency(confirmedBooking.totalPrice)}.
-                </p>
-                <Link
-                  to="/bookings"
-                  className="mt-3 inline-block font-semibold text-emerald-700 underline hover:text-emerald-900"
-                >
-                  View in My Bookings
-                </Link>
-              </div>
-            )}
 
             {bookingError && (
               <div
@@ -286,19 +267,22 @@ export default function EventDetailsPage() {
                   type="button"
                   onClick={handleBook}
                   disabled={submitting}
-                  className="w-full rounded-xl bg-indigo-600 px-5 py-3.5 text-sm font-semibold text-white shadow-md transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-indigo-600 px-5 py-3.5 text-sm font-semibold text-white shadow-md transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {submitting
-                    ? 'Processing booking...'
-                    : user
-                      ? 'Confirm Booking'
-                      : 'Sign In to Book Tickets'}
+                  <span>
+                    {submitting
+                      ? 'Reserving seats...'
+                      : user
+                        ? 'Continue to Payment'
+                        : 'Sign In to Book Tickets'}
+                  </span>
+                  {!submitting && <ArrowRight className="h-4 w-4" />}
                 </button>
               )}
 
               <div className="flex items-center justify-center gap-2 text-xs text-slate-500">
                 <ShieldCheck className="h-4 w-4 text-emerald-600" />
-                <span>Instant seat reservation with free pre-event cancellation</span>
+                <span>10-minute seat hold • UPI checkout • Instant PDF ticket</span>
               </div>
             </div>
           </div>

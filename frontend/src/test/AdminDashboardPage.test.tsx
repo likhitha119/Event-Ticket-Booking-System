@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { AuthContext } from '../context/AuthContext';
 import AdminDashboardPage from '../pages/AdminDashboardPage';
-import { eventsApi } from '../services/api';
+import { eventsApi, ticketsApi } from '../services/api';
 
 vi.mock('../services/api', async () => {
   const actual = await vi.importActual<typeof import('../services/api')>('../services/api');
@@ -17,6 +17,9 @@ vi.mock('../services/api', async () => {
       delete: vi.fn(),
       addSeats: vi.fn(),
     },
+    ticketsApi: {
+      verify: vi.fn(),
+    },
   };
 });
 
@@ -24,8 +27,13 @@ const initialOverview = {
   summary: {
     totalEvents: 1,
     totalBookings: 2,
+    totalConfirmedBookings: 1,
+    totalPendingBookings: 1,
+    totalCancelledBookings: 0,
+    totalExpiredBookings: 0,
+    pendingPayments: 1,
     totalAvailableSeats: 80,
-    totalRevenue: 400,
+    totalRevenue: 4000,
   },
   events: [
     {
@@ -33,16 +41,19 @@ const initialOverview = {
       eventCode: 'EVT-ADM-01',
       name: 'DevOps Conf',
       venue: 'Expo Center',
+      city: 'Bengaluru',
       category: 'Technology',
       dateTime: new Date(Date.now() + 86400000 * 10).toISOString(),
-      ticketPrice: 100,
+      ticketPrice: 1000,
       totalSeats: 100,
       availableSeats: 80,
+      status: 'ACTIVE' as const,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     },
   ],
   bookings: [],
+  payments: [],
 };
 
 function renderAdminDashboard() {
@@ -75,7 +86,7 @@ describe('AdminDashboardPage', () => {
     vi.clearAllMocks();
   });
 
-  it('displays metrics and creates, adds seats to, and deletes events', async () => {
+  it('displays enhanced metrics, manages events, and verifies ticket QR codes', async () => {
     const user = userEvent.setup();
     vi.mocked(eventsApi.adminOverview).mockResolvedValue(initialOverview);
     vi.mocked(eventsApi.create).mockResolvedValue({
@@ -90,20 +101,48 @@ describe('AdminDashboardPage', () => {
       availableSeats: 100,
     });
     vi.mocked(eventsApi.delete).mockResolvedValue({ message: 'Event deleted successfully' });
+    vi.mocked(ticketsApi.verify).mockResolvedValue({
+      valid: true,
+      status: 'VALID',
+      reason: 'Valid confirmed ticket',
+      ticket: {
+        id: 't-1',
+        ticketNumber: 'TKT-12345-1-AA',
+        unitIndex: 1,
+        totalTickets: 2,
+        status: 'VALID',
+        customerName: 'Priya Sharma',
+      },
+      event: {
+        id: 'evt-1',
+        eventCode: 'EVT-ADM-01',
+        name: 'DevOps Conf',
+        category: 'Technology',
+        venue: 'Expo Center',
+        city: 'Bengaluru',
+        dateTime: initialOverview.events[0].dateTime,
+      },
+    });
 
     renderAdminDashboard();
 
     expect(await screen.findByText('DevOps Conf')).toBeInTheDocument();
     expect(screen.getByText('Total Events')).toBeInTheDocument();
-    expect(screen.getByText('Total Bookings')).toBeInTheDocument();
-    expect(screen.getByText('Available Seats')).toBeInTheDocument();
+    expect(screen.getByText('Confirmed Bookings')).toBeInTheDocument();
+    expect(screen.getByText('Pending Payments')).toBeInTheDocument();
+    expect(screen.getByText('Verified Revenue')).toBeInTheDocument();
+
+    // Verify a ticket QR code
+    await user.type(screen.getByLabelText(/ticket qr verification id/i), 'STG-validtoken');
+    await user.click(screen.getByRole('button', { name: /verify ticket/i }));
+    expect(await screen.findByText('VALID CONFIRMED TICKET')).toBeInTheDocument();
 
     // Create a new event
     await user.type(screen.getByLabelText(/event code/i), 'EVT-NEW-02');
     await user.type(screen.getByLabelText(/event name/i), 'AI Expo');
     await user.type(screen.getByLabelText(/venue/i), 'Tech Arena');
     await user.type(screen.getByLabelText(/date & time/i), '2027-05-10T18:00');
-    await user.type(screen.getByLabelText(/ticket price/i), '95');
+    await user.type(screen.getByLabelText(/ticket price/i), '950');
     await user.type(screen.getByLabelText(/total seats/i), '150');
     await user.click(screen.getByRole('button', { name: /create event/i }));
 

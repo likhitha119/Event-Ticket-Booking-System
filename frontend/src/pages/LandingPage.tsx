@@ -6,10 +6,14 @@ import {
   ArrowRight,
   Cpu,
   Music,
-  Palette,
   Trophy,
+  Theater,
+  Mic,
   Wrench,
-  Utensils,
+  Landmark,
+  GraduationCap,
+  Briefcase,
+  PartyPopper,
 } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { eventsApi } from '../services/api';
@@ -17,12 +21,16 @@ import EventCard from '../components/EventCard';
 import { EventItem } from '../types';
 
 const CATEGORY_CARDS = [
-  { name: 'Technology', icon: Cpu, accent: 'from-indigo-500 to-cyan-500' },
   { name: 'Music', icon: Music, accent: 'from-purple-500 to-pink-500' },
-  { name: 'Arts', icon: Palette, accent: 'from-amber-500 to-orange-500' },
+  { name: 'Technology', icon: Cpu, accent: 'from-indigo-500 to-cyan-500' },
   { name: 'Sports', icon: Trophy, accent: 'from-emerald-500 to-teal-500' },
+  { name: 'Theatre', icon: Theater, accent: 'from-rose-600 to-pink-600' },
+  { name: 'Comedy', icon: Mic, accent: 'from-amber-500 to-orange-600' },
   { name: 'Workshop', icon: Wrench, accent: 'from-sky-500 to-blue-600' },
-  { name: 'Food & Drink', icon: Utensils, accent: 'from-rose-500 to-amber-500' },
+  { name: 'Cultural', icon: Landmark, accent: 'from-pink-600 to-amber-500' },
+  { name: 'College', icon: GraduationCap, accent: 'from-blue-600 to-sky-400' },
+  { name: 'Business', icon: Briefcase, accent: 'from-slate-700 to-slate-900' },
+  { name: 'Dance & Entertainment', icon: PartyPopper, accent: 'from-violet-600 to-rose-500' },
 ];
 
 export default function LandingPage() {
@@ -70,14 +78,15 @@ export default function LandingPage() {
           <div className="max-w-3xl">
             <div className="inline-flex items-center gap-2 rounded-full border border-indigo-400/30 bg-indigo-500/10 px-3.5 py-1 text-xs font-semibold text-indigo-300">
               <Sparkles className="h-3.5 w-3.5" />
-              <span>Real-time seat availability & instant passes</span>
+              <span>Instant UPI checkout &amp; QR-verified PDF e-tickets</span>
             </div>
             <h1 className="mt-5 text-4xl font-extrabold tracking-tight sm:text-6xl">
               Discover live events that move you.
             </h1>
             <p className="mt-5 text-lg text-slate-300 leading-relaxed">
-              Reserve tickets for concerts, tech summits, workshops, and city festivals with
-              guaranteed concurrency-safe seating and instant booking management.
+              Reserve tickets for concerts, tech conferences, theatre, comedy, and cultural
+              festivals across India with guaranteed seat holds, UPI checkout, and instant A4 PDF
+              tickets.
             </p>
 
             {/* Search Bar */}
@@ -91,7 +100,7 @@ export default function LandingPage() {
                   type="text"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder="Search events, venues, or categories..."
+                  placeholder="Search events, cities, venues, or categories..."
                   className="w-full rounded-xl bg-white px-4 py-3 pl-11 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
                 />
               </div>
@@ -129,15 +138,15 @@ export default function LandingPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-5">
           {CATEGORY_CARDS.map(({ name, icon: Icon, accent }) => (
             <Link
               key={name}
               to={`/events?category=${encodeURIComponent(name)}`}
-              className="group rounded-2xl border border-slate-200 bg-white p-5 text-center shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+              className="group rounded-2xl border border-slate-200 bg-white p-4 text-center shadow-sm transition hover:-translate-y-1 hover:shadow-md"
             >
               <div
-                className={`mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-gradient-to-br ${accent} text-white shadow-sm`}
+                className={`mx-auto flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br ${accent} text-white shadow-sm`}
               >
                 <Icon className="h-5 w-5" />
               </div>
@@ -201,7 +210,7 @@ export default function LandingPage() {
                 to="/events"
                 className="inline-flex items-center gap-1 text-sm font-semibold text-indigo-600 hover:text-indigo-700"
               >
-                Search & Filter
+                Search &amp; Filter
                 <ArrowRight className="h-4 w-4" />
               </Link>
             </div>

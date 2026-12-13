@@ -13,7 +13,7 @@ export default function MainLayout() {
 
   return (
     <div className="flex min-h-screen flex-col bg-slate-50">
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
+      <header className="print:hidden sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link to="/" className="flex items-center gap-2.5">
             <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-600 text-white shadow-sm">
@@ -107,7 +107,7 @@ export default function MainLayout() {
         <Outlet />
       </main>
 
-      <footer className="border-t border-slate-200 bg-white py-8 text-center text-sm text-slate-500">
+      <footer className="print:hidden border-t border-slate-200 bg-white py-8 text-center text-sm text-slate-500">
         <div className="mx-auto max-w-7xl px-4">
           StagePulse Event Ticket Booking System • Real-time SQLite &amp; Prisma backed platform
         </div>

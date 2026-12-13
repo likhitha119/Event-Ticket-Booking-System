@@ -23,11 +23,13 @@ const mockEvents = [
     eventCode: 'EVT-MUS-1',
     name: 'Indie Rock Live',
     venue: 'Starlight Arena',
+    city: 'Mumbai',
     category: 'Music',
     dateTime: new Date(Date.now() + 86400000 * 5).toISOString(),
-    ticketPrice: 65,
+    ticketPrice: 650,
     totalSeats: 100,
     availableSeats: 42,
+    status: 'ACTIVE' as const,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   },
@@ -36,11 +38,13 @@ const mockEvents = [
     eventCode: 'EVT-TECH-1',
     name: 'Cloud Engineering Summit',
     venue: 'Convention Center',
+    city: 'Bengaluru',
     category: 'Technology',
     dateTime: new Date(Date.now() + 86400000 * 10).toISOString(),
-    ticketPrice: 150,
+    ticketPrice: 1500,
     totalSeats: 200,
     availableSeats: 120,
+    status: 'ACTIVE' as const,
     createdAt: new Date().toISOString(),
     updatedAt: new Date().toISOString(),
   },
@@ -69,7 +73,7 @@ describe('EventsPage', () => {
     expect(await screen.findByText('Indie Rock Live')).toBeInTheDocument();
     expect(screen.getByText('Cloud Engineering Summit')).toBeInTheDocument();
     expect(screen.getByText(/42 seats left/i)).toBeInTheDocument();
-    expect(screen.getByText(/\$65\.00/)).toBeInTheDocument();
+    expect(screen.getByText(/₹650\.00/)).toBeInTheDocument();
   });
 
   it('filters events using search form', async () => {
