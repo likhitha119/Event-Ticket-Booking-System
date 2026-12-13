@@ -4,6 +4,7 @@ import authRoutes from './routes/authRoutes';
 import eventRoutes from './routes/eventRoutes';
 import bookingRoutes from './routes/bookingRoutes';
 import paymentRoutes from './routes/paymentRoutes';
+import ticketRoutes from './routes/ticketRoutes';
 import { errorHandler } from './middleware/errorHandler';
 import { AppError } from './utils/errors';
 
@@ -51,6 +52,7 @@ app.use('/api/auth', authRoutes);
 app.use('/api/events', eventRoutes);
 app.use('/api/bookings', bookingRoutes);
 app.use('/api/payments', paymentRoutes);
+app.use('/api/tickets', ticketRoutes);
 
 app.use((_req, res) => {
   res.status(404).json({ message: 'Endpoint not found' });

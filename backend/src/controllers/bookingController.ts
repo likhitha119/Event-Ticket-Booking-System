@@ -7,6 +7,7 @@ import {
   getBookingById,
   getUserBookings,
 } from '../services/bookingService';
+import { generateBookingTicketPdf } from '../services/ticketService';
 
 export async function bookEventHandler(req: Request, res: Response, next: NextFunction) {
   try {
@@ -44,6 +45,27 @@ export async function cancelBookingHandler(req: Request, res: Response, next: Ne
   try {
     const booking = await cancelBooking(req.user!.userId, String(req.params.id));
     res.status(200).json({ booking });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function downloadBookingTicketHandler(
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) {
+  try {
+    const { buffer, filename } = await generateBookingTicketPdf(
+      req.user!.userId,
+      String(req.params.id),
+      req.user!.role === Role.ADMIN,
+    );
+
+    const disposition = req.query.inline === '1' ? 'inline' : 'attachment';
+    res.setHeader('Content-Type', 'application/pdf');
+    res.setHeader('Content-Disposition', `${disposition}; filename="${filename}"`);
+    res.status(200).send(buffer);
   } catch (error) {
     next(error);
   }

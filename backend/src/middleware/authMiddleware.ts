@@ -25,6 +25,21 @@ export function authenticate(req: Request, _res: Response, next: NextFunction) {
   }
 }
 
+export function optionalAuthenticate(req: Request, _res: Response, next: NextFunction) {
+  const authHeader = req.headers.authorization;
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    const token = authHeader.slice(7).trim();
+    if (token) {
+      try {
+        req.user = verifyToken(token);
+      } catch {
+        // Ignore invalid optional tokens for public ticket verification
+      }
+    }
+  }
+  next();
+}
+
 export function requireAdmin(req: Request, _res: Response, next: NextFunction) {
   if (!req.user) {
     next(new AppError('Authentication is required', 401));
