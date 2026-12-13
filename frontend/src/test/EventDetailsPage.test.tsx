@@ -83,13 +83,13 @@ describe('EventDetailsPage', () => {
     renderEventDetails();
 
     expect(await screen.findByText('Symphony Live Gala')).toBeInTheDocument();
-    expect(screen.getByText(/\$50\.00/)).toBeInTheDocument();
+    expect(screen.getByTestId('total-amount')).toHaveTextContent('$50.00');
 
     const incrementBtn = screen.getByRole('button', { name: /increase tickets/i });
     await user.click(incrementBtn);
     await user.click(incrementBtn);
 
-    expect(screen.getByText(/\$150\.00/)).toBeInTheDocument();
+    expect(screen.getByTestId('total-amount')).toHaveTextContent('$150.00');
 
     await user.click(screen.getByRole('button', { name: /confirm booking/i }));
 
