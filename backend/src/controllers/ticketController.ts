@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import { Role } from '@prisma/client';
-import { verifyTicketCode } from '../services/ticketService';
+import { checkInTicketCode, verifyTicketCode } from '../services/ticketService';
 
 export async function verifyTicketHandler(req: Request, res: Response, next: NextFunction) {
   try {
@@ -14,6 +14,15 @@ export async function verifyTicketHandler(req: Request, res: Response, next: Nex
       });
       return;
     }
+    res.status(200).json(result);
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function checkInTicketHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    const result = await checkInTicketCode(String(req.params.ticketId));
     res.status(200).json(result);
   } catch (error) {
     next(error);

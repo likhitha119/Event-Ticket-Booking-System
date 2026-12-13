@@ -67,7 +67,7 @@ export default function LandingPage() {
   }
 
   const featuredEvents = events.slice(0, 3);
-  const upcomingEvents = events.slice(0, 6);
+  const upcomingEvents = events.length > 3 ? events.slice(3, 9) : events.slice(0, 6);
 
   return (
     <div>

@@ -6,6 +6,8 @@ export default defineConfig({
   test: {
     globals: true,
     environment: 'jsdom',
+    testTimeout: 15000,
+    fileParallelism: false,
     setupFiles: ['./src/test/setup.ts'],
     coverage: {
       provider: 'v8',

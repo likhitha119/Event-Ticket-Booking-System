@@ -7,10 +7,15 @@ import paymentRoutes from './routes/paymentRoutes';
 import ticketRoutes from './routes/ticketRoutes';
 import { errorHandler } from './middleware/errorHandler';
 import { AppError } from './utils/errors';
+import prisma from './utils/prisma';
+import { getPaymentMode } from './services/paymentService';
 
 const app = express();
 
+app.set('trust proxy', 1);
+
 const LOCAL_DEV_ORIGIN_RE = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i;
+const VERCEL_PREVIEW_RE = /^https:\/\/[a-z0-9-]+\.vercel\.app$/i;
 
 function isOriginAllowed(origin: string | undefined): boolean {
   if (!origin) return true;
@@ -20,7 +25,11 @@ function isOriginAllowed(origin: string | undefined): boolean {
     .map((o) => o.trim())
     .filter(Boolean);
 
-  if (allowedOrigins.includes(origin)) return true;
+  if (allowedOrigins.includes('*') || allowedOrigins.includes(origin)) return true;
+
+  if (process.env.ALLOW_VERCEL_PREVIEWS === 'true' && VERCEL_PREVIEW_RE.test(origin)) {
+    return true;
+  }
 
   if (process.env.NODE_ENV !== 'production' && LOCAL_DEV_ORIGIN_RE.test(origin)) {
     return true;
@@ -28,6 +37,13 @@ function isOriginAllowed(origin: string | undefined): boolean {
 
   return false;
 }
+
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  next();
+});
 
 app.use(
   cors({
@@ -44,8 +60,17 @@ app.use(
 
 app.use(express.json({ limit: '1mb' }));
 
-app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok' });
+app.get('/api/health', async (_req, res, next) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.status(200).json({
+      status: 'ok',
+      database: 'connected',
+      paymentMode: getPaymentMode(),
+    });
+  } catch (error) {
+    next(error);
+  }
 });
 
 app.use('/api/auth', authRoutes);

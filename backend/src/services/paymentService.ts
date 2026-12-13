@@ -90,7 +90,39 @@ export async function createPaymentOrder(userId: string, input: CreatePaymentOrd
   }
 
   const mode = getPaymentMode();
-  const orderId = `order_${mode === 'RAZORPAY' ? 'rzp' : 'mock'}_${crypto.randomBytes(8).toString('hex')}`;
+  let orderId = `order_mock_${crypto.randomBytes(8).toString('hex')}`;
+  let razorpayKeyId: string | undefined;
+
+  if (mode === 'RAZORPAY') {
+    const keyId = process.env.RAZORPAY_KEY_ID;
+    const keySecret = process.env.RAZORPAY_KEY_SECRET;
+    if (!keyId || !keySecret) {
+      throw new AppError('Razorpay API credentials are not configured on the server', 500);
+    }
+    const authToken = Buffer.from(`${keyId}:${keySecret}`).toString('base64');
+    const rzpRes = await fetch('https://api.razorpay.com/v1/orders', {
+      method: 'POST',
+      headers: {
+        Authorization: `Basic ${authToken}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        amount: Math.round(booking.totalPrice * 100),
+        currency: 'INR',
+        receipt: booking.id,
+        notes: {
+          bookingId: booking.id,
+          eventId: booking.eventId,
+        },
+      }),
+    });
+    if (!rzpRes.ok) {
+      throw new AppError('Unable to create Razorpay payment order', 502);
+    }
+    const rzpData = (await rzpRes.json()) as { id: string };
+    orderId = rzpData.id;
+    razorpayKeyId = keyId;
+  }
 
   const payment = await prisma.payment.create({
     data: {
@@ -107,6 +139,7 @@ export async function createPaymentOrder(userId: string, input: CreatePaymentOrd
 
   return {
     mode,
+    ...(razorpayKeyId ? { keyId: razorpayKeyId } : {}),
     payment,
     booking,
     upiUri: buildUpiUri(booking.totalPrice, orderId, booking.id),

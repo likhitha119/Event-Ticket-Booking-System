@@ -385,6 +385,9 @@ export async function verifyTicketCode(rawInput: string, isAdmin = false) {
   } else if (!isConfirmed) {
     status = booking.status;
     reason = `Booking status is ${booking.status}`;
+  } else if (ticket.status === TicketStatus.USED) {
+    status = 'USED';
+    reason = 'This ticket has already been checked in at the venue gate';
   }
 
   return {
@@ -410,5 +413,61 @@ export async function verifyTicketCode(rawInput: string, isAdmin = false) {
       city: booking.event.city,
       dateTime: booking.event.dateTime,
     },
+  };
+}
+
+export async function checkInTicketCode(rawInput: string) {
+  const cleaned = rawInput.trim().replace(/^stagepulse:ticket:/i, '');
+
+  const ticket = await prisma.ticket.findFirst({
+    where: {
+      OR: [
+        { verificationToken: cleaned },
+        { ticketNumber: cleaned },
+        { id: cleaned },
+      ],
+    },
+    include: {
+      booking: {
+        include: {
+          event: true,
+          user: { select: { name: true } },
+        },
+      },
+    },
+  });
+
+  if (!ticket) {
+    throw new AppError('Ticket not found', 404);
+  }
+
+  if (ticket.status === TicketStatus.CANCELLED || ticket.booking.status === BookingStatus.CANCELLED) {
+    throw new AppError('Cancelled ticket cannot be checked in', 400);
+  }
+
+  if (ticket.booking.status !== BookingStatus.CONFIRMED) {
+    throw new AppError(`Cannot check in ticket with booking status ${ticket.booking.status}`, 400);
+  }
+
+  const updated = await prisma.ticket.updateMany({
+    where: {
+      id: ticket.id,
+      status: TicketStatus.VALID,
+    },
+    data: {
+      status: TicketStatus.USED,
+    },
+  });
+
+  if (updated.count === 0) {
+    throw new AppError('Ticket has already been checked in', 409);
+  }
+
+  return {
+    checkedIn: true,
+    status: 'USED',
+    ticketNumber: ticket.ticketNumber,
+    customerName: ticket.booking.user.name,
+    eventName: ticket.booking.event.name,
   };
 }

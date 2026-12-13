@@ -65,6 +65,7 @@ export default function AdminDashboardPage() {
 
   const [verifyInput, setVerifyInput] = useState('');
   const [verifying, setVerifying] = useState(false);
+  const [checkingIn, setCheckingIn] = useState(false);
   const [verifyResult, setVerifyResult] = useState<TicketVerificationResult | null>(null);
   const [verifyError, setVerifyError] = useState('');
 
@@ -102,6 +103,9 @@ export default function AdminDashboardPage() {
     });
     setNotice('');
     setError('');
+    if (typeof window.scrollTo === 'function') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
   }
 
   function cancelEdit() {
@@ -184,6 +188,30 @@ export default function AdminDashboardPage() {
       setVerifyError(getErrorMessage(err, 'Ticket not found or invalid'));
     } finally {
       setVerifying(false);
+    }
+  }
+
+  async function handleCheckInTicket() {
+    if (!verifyInput.trim()) return;
+    setCheckingIn(true);
+    setVerifyError('');
+    try {
+      const res = await ticketsApi.checkIn(verifyInput.trim());
+      setNotice(`Checked in ticket ${res.ticketNumber} for ${res.customerName}`);
+      setVerifyResult((prev) =>
+        prev
+          ? {
+              ...prev,
+              valid: false,
+              status: 'USED',
+              reason: 'Ticket has been checked in at the venue gate',
+            }
+          : null,
+      );
+    } catch (err) {
+      setVerifyError(getErrorMessage(err, 'Unable to check in ticket'));
+    } finally {
+      setCheckingIn(false);
     }
   }
 
@@ -346,6 +374,18 @@ export default function AdminDashboardPage() {
                 {verifyResult.ticket?.customerName && `Attendee: ${verifyResult.ticket.customerName} • `}
                 Unit {verifyResult.ticket?.unitIndex} of {verifyResult.ticket?.totalTickets}
               </p>
+            )}
+            {verifyResult.valid && (
+              <div className="mt-3">
+                <button
+                  type="button"
+                  disabled={checkingIn}
+                  onClick={handleCheckInTicket}
+                  className="rounded-lg bg-emerald-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-60"
+                >
+                  {checkingIn ? 'Checking in...' : 'Mark as Checked-In'}
+                </button>
+              </div>
             )}
           </div>
         )}

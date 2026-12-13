@@ -141,10 +141,18 @@ Defined in [schema.prisma](file:///C:/Users/likhi/.gemini/antigravity/scratch/ev
 - `POST /api/events/:id/add-seats` — Admin only. Increments `totalSeats` and `availableSeats` by `{ seats }`.
 - `GET /api/events/admin/overview` — Admin only. Returns summary metrics, all events, and all customer bookings.
 
-### Bookings (`/api/events/:id/book` & `/api/bookings`)
-- `POST /api/events/:id/book` — Authenticated. Books `{ tickets }` (`int >= 1`) for an upcoming event. Returns `201` with `{ booking }`.
+### Bookings & Tickets (`/api/events/:id/book`, `/api/bookings`, `/api/payments`, `/api/tickets`)
+- `POST /api/events/:id/book` — Authenticated. Places a 10-minute `PENDING` seat hold (`{ tickets }`, `int >= 1`). Returns `201` with `{ booking }`.
+- `POST /api/payments/create-order` — Authenticated. Creates a `PENDING` UPI payment order (`INR`) for an active reservation.
+- `POST /api/payments/sandbox-callback` — Authenticated (`MOCK_SANDBOX` mode). Simulates UPI gateway response with HMAC-SHA256 signature.
+- `POST /api/payments/verify` — Authenticated. Verifies HMAC-SHA256 signature, confirms booking, and generates individual `Ticket` records.
+- `GET /api/payments/:id/status` — Authenticated (owner or admin). Fetches payment status.
 - `GET /api/bookings/me` — Authenticated. Lists the signed-in user's bookings.
-- `POST /api/bookings/:id/cancel` — Authenticated (owner only). Cancels a `CONFIRMED` booking before event start and restores `availableSeats`.
+- `GET /api/bookings/:id` — Authenticated (owner or admin). Fetches single booking with payments and tickets.
+- `GET /api/bookings/:id/ticket` — Authenticated (owner or admin). Streams downloadable A4 PDF ticket(s) for `CONFIRMED` bookings.
+- `POST /api/bookings/:id/cancel` — Authenticated (owner only). Cancels a `PENDING`/`CONFIRMED` booking before event start and restores `availableSeats`.
+- `GET /api/tickets/verify/:ticketId` — Public/optional-auth. Verifies ticket QR token/number without exposing private customer details publicly.
+- `POST /api/tickets/verify/:ticketId/check-in` — Admin only. Marks a valid ticket as `USED` at venue entry and prevents reuse.
 
 ---
 
@@ -246,12 +254,23 @@ cd frontend && npm run build
 
 ## Test Coverage Report
 
-### Backend (`backend/npm run test:coverage`) — 46/46 tests passing across 8 suites
-- **All files:** `89.58%` Statements | `74.75%` Branches | `96.92%` Functions | `89.58%` Lines
+### Backend (`backend/npm run test:coverage`) — 48/48 tests passing across 8 suites
+- **All files:** `88.29%` Statements | `73.7%` Branches | `97.05%` Functions | `88.29%` Lines
 
-### Frontend (`frontend/npm run test:coverage`) — 13/13 tests passing across 9 suites
-- **All files:** `77.65%` Statements | `70.29%` Branches | `59.45%` Functions | `77.65%` Lines
-- `src/pages/`: `86.64%` Statements (`LoginPage.tsx` `100%`, `LandingPage.tsx` `95.93%`, `RegisterPage.tsx` `94.73%`, `CheckoutPaymentPage.tsx` `87.42%`, `EventDetailsPage.tsx` `87.13%`, `MyBookingsPage.tsx` `85.88%`, `BookingConfirmationPage.tsx` `85.02%`, `AdminDashboardPage.tsx` `82.67%`, `EventsPage.tsx` `81.54%`)
+### Frontend (`frontend/npm run test:coverage`) — 18/18 tests passing across 11 suites
+- **All files:** `81.28%` Statements | `70.69%` Branches | `61.53%` Functions | `81.28%` Lines
+- `src/pages/`: `86.65%` Statements (`LoginPage.tsx` `100%`, `LandingPage.tsx` `95.93%`, `RegisterPage.tsx` `94.81%`, `CheckoutPaymentPage.tsx` `87.42%`, `EventDetailsPage.tsx` `87.19%`, `BookingConfirmationPage.tsx` `85.02%`, `MyBookingsPage.tsx` `84.92%`, `AdminDashboardPage.tsx` `83.04%`, `EventsPage.tsx` `82.07%`)
+
+---
+
+## Production Deployment (Vercel + PostgreSQL + Backend)
+
+- **Frontend (Vercel):** Configured with [vercel.json](frontend/vercel.json) SPA rewrites (`/(.*) -> /index.html`). Set `VITE_API_URL=https://<your-backend-domain>/api` in Vercel environment variables.
+- **Backend + PostgreSQL (Render / Docker):**
+  - PostgreSQL Prisma schema: [schema.postgresql.prisma](backend/prisma/schema.postgresql.prisma)
+  - Render Blueprint: [render.yaml](render.yaml) (provisions `stagepulse-db` PostgreSQL + `stagepulse-api` Node service with `npm run build:prod` & `npm run start:prod`)
+  - Container image: [Dockerfile](backend/Dockerfile)
+  - Required backend production env vars: `DATABASE_URL` (PostgreSQL), `JWT_SECRET`, `PAYMENT_SECRET`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`, `CORS_ORIGIN`, and `ALLOW_VERCEL_PREVIEWS=true`.
 
 ---
 

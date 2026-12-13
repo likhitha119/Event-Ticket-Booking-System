@@ -19,6 +19,7 @@ vi.mock('../services/api', async () => {
     },
     ticketsApi: {
       verify: vi.fn(),
+      checkIn: vi.fn(),
     },
   };
 });
@@ -124,6 +125,14 @@ describe('AdminDashboardPage', () => {
       },
     });
 
+    vi.mocked(ticketsApi.checkIn).mockResolvedValue({
+      checkedIn: true,
+      status: 'USED',
+      ticketNumber: 'TKT-12345-1-AA',
+      customerName: 'Priya Sharma',
+      eventName: 'DevOps Conf',
+    });
+
     renderAdminDashboard();
 
     expect(await screen.findByText('DevOps Conf')).toBeInTheDocument();
@@ -132,10 +141,14 @@ describe('AdminDashboardPage', () => {
     expect(screen.getByText('Pending Payments')).toBeInTheDocument();
     expect(screen.getByText('Verified Revenue')).toBeInTheDocument();
 
-    // Verify a ticket QR code
+    // Verify and check in a ticket QR code
     await user.type(screen.getByLabelText(/ticket qr verification id/i), 'STG-validtoken');
     await user.click(screen.getByRole('button', { name: /verify ticket/i }));
     expect(await screen.findByText('VALID CONFIRMED TICKET')).toBeInTheDocument();
+    await user.click(screen.getByRole('button', { name: /mark as checked-in/i }));
+    await waitFor(() => {
+      expect(ticketsApi.checkIn).toHaveBeenCalledWith('STG-validtoken');
+    });
 
     // Create a new event
     await user.type(screen.getByLabelText(/event code/i), 'EVT-NEW-02');

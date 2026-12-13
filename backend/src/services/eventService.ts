@@ -110,6 +110,10 @@ export async function listAllEventsWithStats() {
 export async function searchEvents(filters: SearchEventsInput) {
   await releaseExpiredReservations();
   const now = new Date();
+  const isPostgres = (process.env.DATABASE_URL || '').startsWith('postgres');
+  const containsText = (value: string) =>
+    (isPostgres ? { contains: value, mode: 'insensitive' } : { contains: value }) as Prisma.StringFilter;
+
   const andConditions: Prisma.EventWhereInput[] = [
     {
       status: EventStatus.ACTIVE,
@@ -123,29 +127,29 @@ export async function searchEvents(filters: SearchEventsInput) {
   if (filters.q) {
     andConditions.push({
       OR: [
-        { name: { contains: filters.q } },
-        { venue: { contains: filters.q } },
-        { city: { contains: filters.q } },
-        { category: { contains: filters.q } },
-        { eventCode: { contains: filters.q } },
+        { name: containsText(filters.q) },
+        { venue: containsText(filters.q) },
+        { city: containsText(filters.q) },
+        { category: containsText(filters.q) },
+        { eventCode: containsText(filters.q) },
       ],
     });
   }
 
   if (filters.name) {
-    andConditions.push({ name: { contains: filters.name } });
+    andConditions.push({ name: containsText(filters.name) });
   }
 
   if (filters.venue) {
-    andConditions.push({ venue: { contains: filters.venue } });
+    andConditions.push({ venue: containsText(filters.venue) });
   }
 
   if (filters.city) {
-    andConditions.push({ city: { contains: filters.city } });
+    andConditions.push({ city: containsText(filters.city) });
   }
 
   if (filters.category) {
-    andConditions.push({ category: { contains: filters.category } });
+    andConditions.push({ category: containsText(filters.category) });
   }
 
   if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {

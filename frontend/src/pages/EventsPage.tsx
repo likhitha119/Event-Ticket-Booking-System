@@ -197,12 +197,20 @@ export default function EventsPage() {
 
           <input
             type="text"
+            list="city-options"
             value={city}
             onChange={(e) => setCity(e.target.value)}
             placeholder="Filter by city"
             aria-label="Filter by city"
             className="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
           />
+          <datalist id="city-options">
+            {Array.from(new Set(events.map((ev) => ev.city).filter(Boolean)))
+              .sort()
+              .map((c) => (
+                <option key={c} value={c} />
+              ))}
+          </datalist>
 
           <input
             type="text"

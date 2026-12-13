@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { LogIn, AlertCircle } from 'lucide-react';
 import { useAuth } from '../hooks/useAuth';
 import { getErrorMessage } from '../services/api';
@@ -12,6 +12,8 @@ interface FormErrors {
 export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+  const from = (location.state as { from?: string } | null)?.from;
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -39,7 +41,7 @@ export default function LoginPage() {
     setSubmitting(true);
     try {
       const user = await login(email.trim(), password);
-      navigate(user.role === 'ADMIN' ? '/admin' : '/events');
+      navigate(from || (user.role === 'ADMIN' ? '/admin' : '/events'), { replace: true });
     } catch (err) {
       setServerError(getErrorMessage(err, 'Invalid email or password'));
     } finally {

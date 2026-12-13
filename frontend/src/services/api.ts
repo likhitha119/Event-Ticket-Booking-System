@@ -192,6 +192,16 @@ export const ticketsApi = {
     );
     return res.data;
   },
+  checkIn: async (ticketId: string) => {
+    const res = await api.post<{
+      checkedIn: boolean;
+      status: string;
+      ticketNumber: string;
+      customerName: string;
+      eventName: string;
+    }>(`/tickets/verify/${encodeURIComponent(ticketId)}/check-in`);
+    return res.data;
+  },
 };
 
 export default api;

@@ -1,0 +1,42 @@
+databases:
+  - name: stagepulse-db
+    databaseName: stagepulse
+    user: stagepulse
+    plan: free
+
+services:
+  - type: web
+    name: stagepulse-api
+    runtime: node
+    rootDir: backend
+    plan: free
+    buildCommand: npm ci && npm run build:prod
+    startCommand: npm run start:prod
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        fromDatabase:
+          name: stagepulse-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 1d
+      - key: PAYMENT_MODE
+        value: MOCK_SANDBOX
+      - key: PAYMENT_SECRET
+        generateValue: true
+      - key: RESERVATION_HOLD_MINUTES
+        value: "10"
+      - key: ALLOW_VERCEL_PREVIEWS
+        value: "true"
+      - key: ADMIN_NAME
+        value: System Administrator
+      - key: ADMIN_EMAIL
+        value: admin@eventhub.local
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false

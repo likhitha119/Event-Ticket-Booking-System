@@ -182,4 +182,36 @@ describe('PDF Ticket Generation & QR Verification APIs', () => {
     expect(cancelledVerify.body.valid).toBe(false);
     expect(cancelledVerify.body.status).toBe('CANCELLED');
   });
+
+  it('allows admin to check in a valid ticket once and blocks non-admins or reuse', async () => {
+    const userDenied = await request(app)
+      .post(`/api/tickets/verify/${verificationToken}/check-in`)
+      .set('Authorization', `Bearer ${userToken}`);
+    expect(userDenied.status).toBe(403);
+
+    const checkInRes = await request(app)
+      .post(`/api/tickets/verify/${verificationToken}/check-in`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(checkInRes.status).toBe(200);
+    expect(checkInRes.body.status).toBe('USED');
+
+    const reuseRes = await request(app)
+      .post(`/api/tickets/verify/${verificationToken}/check-in`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(reuseRes.status).toBe(409);
+
+    const verifyAfterUse = await request(app).get(`/api/tickets/verify/${verificationToken}`);
+    expect(verifyAfterUse.status).toBe(200);
+    expect(verifyAfterUse.body.valid).toBe(false);
+    expect(verifyAfterUse.body.status).toBe('USED');
+  });
+
+  it('returns database connectivity status on GET /api/health', async () => {
+    const res = await request(app).get('/api/health');
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      status: 'ok',
+      database: 'connected',
+    });
+  });
 });

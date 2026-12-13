@@ -209,6 +209,11 @@ export default function MyBookingsPage() {
                       <span className="font-mono text-xs text-slate-400">
                         ID: {booking.id.slice(-8).toUpperCase()}
                       </span>
+                      {isPending && booking.expiresAt && (
+                        <span className="text-xs font-medium text-amber-700">
+                          Hold until {new Date(booking.expiresAt).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}
+                        </span>
+                      )}
                     </div>
 
                     <Link
