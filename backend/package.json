@@ -17,6 +17,7 @@
     "prisma:pg:generate": "prisma generate --schema=prisma/schema.postgresql.prisma",
     "prisma:pg:push": "prisma db push --schema=prisma/schema.postgresql.prisma",
     "build:prod": "prisma generate --schema=prisma/schema.postgresql.prisma && tsc",
+    "vercel-build": "prisma generate --schema=prisma/schema.postgresql.prisma && tsc",
     "start:prod": "prisma db push --schema=prisma/schema.postgresql.prisma && tsx prisma/seed.ts && node dist/server.js"
   },
   "dependencies": {
