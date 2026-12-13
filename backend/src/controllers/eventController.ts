@@ -56,7 +56,7 @@ export async function searchEventsHandler(req: Request, res: Response, next: Nex
 
 export async function getEventHandler(req: Request, res: Response, next: NextFunction) {
   try {
-    const event = await getEventById(req.params.id);
+    const event = await getEventById(String(req.params.id));
     res.status(200).json({ event });
   } catch (error) {
     next(error);
@@ -66,7 +66,7 @@ export async function getEventHandler(req: Request, res: Response, next: NextFun
 export async function updateEventHandler(req: Request, res: Response, next: NextFunction) {
   try {
     const parsed = updateEventSchema.parse(req.body);
-    const event = await updateEvent(req.params.id, parsed);
+    const event = await updateEvent(String(req.params.id), parsed);
     res.status(200).json({ event });
   } catch (error) {
     next(error);
@@ -75,7 +75,7 @@ export async function updateEventHandler(req: Request, res: Response, next: Next
 
 export async function deleteEventHandler(req: Request, res: Response, next: NextFunction) {
   try {
-    const result = await deleteEvent(req.params.id);
+    const result = await deleteEvent(String(req.params.id));
     res.status(200).json(result);
   } catch (error) {
     next(error);
@@ -85,7 +85,7 @@ export async function deleteEventHandler(req: Request, res: Response, next: Next
 export async function addSeatsHandler(req: Request, res: Response, next: NextFunction) {
   try {
     const parsed = addSeatsSchema.parse(req.body);
-    const event = await addSeatsToEvent(req.params.id, parsed.seats);
+    const event = await addSeatsToEvent(String(req.params.id), parsed.seats);
     res.status(200).json({ event });
   } catch (error) {
     next(error);

@@ -313,4 +313,76 @@ describe('Event APIs', () => {
     expect(byDateRange.body.events).toHaveLength(1);
     expect(byDateRange.body.events[0].eventCode).toBe('EVT-SRCH-2');
   });
+
+  it('rejects reducing totalSeats below booked seats and rejects invalid add-seats count', async () => {
+    const created = await request(app)
+      .post('/api/events')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        eventCode: 'EVT-EDGE-01',
+        name: 'Edge Case Summit',
+        venue: 'Hall A',
+        category: 'Technology',
+        dateTime: futureDate(10),
+        ticketPrice: 100,
+        totalSeats: 10,
+      });
+
+    const eventId = created.body.event.id;
+
+    await request(app)
+      .post(`/api/events/${eventId}/book`)
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({ tickets: 6 });
+
+    const invalidUpdate = await request(app)
+      .put(`/api/events/${eventId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ totalSeats: 4 });
+    expect(invalidUpdate.status).toBe(400);
+
+    const invalidSeats = await request(app)
+      .post(`/api/events/${eventId}/add-seats`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({ seats: 0 });
+    expect(invalidSeats.status).toBe(400);
+  });
+
+  it('provides admin overview with event and booking statistics for admins only', async () => {
+    const created = await request(app)
+      .post('/api/events')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        eventCode: 'EVT-ADMIN-OV',
+        name: 'Admin Overview Gala',
+        venue: 'Main Ballroom',
+        category: 'Arts',
+        dateTime: futureDate(5),
+        ticketPrice: 50,
+        totalSeats: 20,
+      });
+
+    await request(app)
+      .post(`/api/events/${created.body.event.id}/book`)
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({ tickets: 3 });
+
+    const userDenied = await request(app)
+      .get('/api/events/admin/overview')
+      .set('Authorization', `Bearer ${userToken}`);
+    expect(userDenied.status).toBe(403);
+
+    const adminRes = await request(app)
+      .get('/api/events/admin/overview')
+      .set('Authorization', `Bearer ${adminToken}`);
+
+    expect(adminRes.status).toBe(200);
+    expect(adminRes.body.summary).toMatchObject({
+      totalEvents: 1,
+      totalBookings: 1,
+      totalAvailableSeats: 17,
+      totalRevenue: 150,
+    });
+    expect(adminRes.body.bookings).toHaveLength(1);
+  });
 });

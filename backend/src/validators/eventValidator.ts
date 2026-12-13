@@ -22,7 +22,15 @@ export const createEventSchema = z.object({
     .min(2, 'Category must be at least 2 characters')
     .max(80, 'Category cannot exceed 80 characters'),
   description: z.string().trim().max(2000).optional(),
-  imageUrl: z.string().trim().url('Image URL must be a valid URL').optional().or(z.literal('')),
+  imageUrl: z
+    .string()
+    .trim()
+    .refine(
+      (val) => !val || val.startsWith('/') || /^https?:\/\//i.test(val),
+      'Image URL must be a valid HTTP(S) URL or relative path',
+    )
+    .optional()
+    .or(z.literal('')),
   dateTime: z.coerce.date({ required_error: 'Event date and time is required' }),
   ticketPrice: z.coerce
     .number({ required_error: 'Ticket price is required' })
