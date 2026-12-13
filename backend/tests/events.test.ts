@@ -381,8 +381,52 @@ describe('Event APIs', () => {
       totalEvents: 1,
       totalBookings: 1,
       totalAvailableSeats: 17,
-      totalRevenue: 150,
+      totalRevenue: 0,
     });
     expect(adminRes.body.bookings).toHaveLength(1);
+  });
+
+  it('filters events by city and excludes cancelled events from public listing', async () => {
+    await request(app)
+      .post('/api/events')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        eventCode: 'EVT-CITY-MUM',
+        name: 'Mumbai Jazz Night',
+        venue: 'NCPA Tata Theatre',
+        city: 'Mumbai',
+        category: 'Music',
+        dateTime: futureDate(8),
+        ticketPrice: 999,
+        totalSeats: 100,
+      });
+
+    await request(app)
+      .post('/api/events')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        eventCode: 'EVT-CITY-BLR',
+        name: 'Bengaluru Tech Connect',
+        venue: 'BIEC Hall',
+        city: 'Bengaluru',
+        category: 'Technology',
+        dateTime: futureDate(9),
+        ticketPrice: 1499,
+        totalSeats: 200,
+        status: 'CANCELLED',
+      });
+
+    const citySearch = await request(app)
+      .get('/api/events/search')
+      .query({ city: 'Mumbai' });
+    expect(citySearch.status).toBe(200);
+    expect(citySearch.body.events).toHaveLength(1);
+    expect(citySearch.body.events[0].city).toBe('Mumbai');
+
+    const upcoming = await request(app).get('/api/events');
+    expect(upcoming.status).toBe(200);
+    expect(upcoming.body.events.some((e: { eventCode: string }) => e.eventCode === 'EVT-CITY-BLR')).toBe(
+      false,
+    );
   });
 });

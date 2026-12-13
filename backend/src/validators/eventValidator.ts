@@ -1,3 +1,4 @@
+import { EventStatus } from '@prisma/client';
 import { z } from 'zod';
 
 export const createEventSchema = z.object({
@@ -16,6 +17,12 @@ export const createEventSchema = z.object({
     .trim()
     .min(2, 'Venue must be at least 2 characters')
     .max(150, 'Venue cannot exceed 150 characters'),
+  city: z
+    .string()
+    .trim()
+    .min(2, 'City must be at least 2 characters')
+    .max(80, 'City cannot exceed 80 characters')
+    .optional(),
   category: z
     .string({ required_error: 'Category is required' })
     .trim()
@@ -39,6 +46,7 @@ export const createEventSchema = z.object({
     .number({ required_error: 'Total seats is required' })
     .int('Total seats must be a whole number')
     .min(1, 'Total seats must be at least 1'),
+  status: z.nativeEnum(EventStatus).optional(),
 });
 
 export const updateEventSchema = createEventSchema.partial();
@@ -54,6 +62,7 @@ export const searchEventsSchema = z.object({
   q: z.string().trim().optional(),
   name: z.string().trim().optional(),
   venue: z.string().trim().optional(),
+  city: z.string().trim().optional(),
   category: z.string().trim().optional(),
   startDate: z.coerce.date().optional(),
   endDate: z.coerce.date().optional(),

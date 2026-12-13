@@ -1,4 +1,4 @@
-import { Prisma } from '@prisma/client';
+import { BookingStatus, EventStatus, PaymentStatus, Prisma } from '@prisma/client';
 import prisma from '../utils/prisma';
 import { AppError } from '../utils/errors';
 import {
@@ -21,6 +21,7 @@ export async function createEvent(input: CreateEventInput) {
       eventCode: input.eventCode,
       name: input.name,
       venue: input.venue,
+      city: input.city || 'Bengaluru',
       category: input.category,
       description: input.description || null,
       imageUrl: input.imageUrl || null,
@@ -28,6 +29,7 @@ export async function createEvent(input: CreateEventInput) {
       ticketPrice: input.ticketPrice,
       totalSeats: input.totalSeats,
       availableSeats: input.totalSeats,
+      status: input.status || EventStatus.ACTIVE,
     },
   });
 }
@@ -35,6 +37,7 @@ export async function createEvent(input: CreateEventInput) {
 export async function listUpcomingEvents() {
   return prisma.event.findMany({
     where: {
+      status: EventStatus.ACTIVE,
       dateTime: {
         gt: new Date(),
       },
@@ -60,24 +63,44 @@ export async function listAllEventsWithStats() {
         select: { id: true, name: true, email: true },
       },
       event: {
-        select: { id: true, name: true, eventCode: true, dateTime: true, venue: true },
+        select: { id: true, name: true, eventCode: true, dateTime: true, venue: true, city: true },
+      },
+      payments: {
+        orderBy: { createdAt: 'desc' },
       },
     },
   });
 
-  const confirmedBookings = bookings.filter((b) => b.status === 'CONFIRMED');
+  const payments = await prisma.payment.findMany({
+    orderBy: { createdAt: 'desc' },
+  });
+
+  const totalConfirmedBookings = bookings.filter((b) => b.status === BookingStatus.CONFIRMED).length;
+  const totalPendingBookings = bookings.filter((b) => b.status === BookingStatus.PENDING).length;
+  const totalCancelledBookings = bookings.filter((b) => b.status === BookingStatus.CANCELLED).length;
+  const totalExpiredBookings = bookings.filter((b) => b.status === BookingStatus.EXPIRED).length;
+  const pendingPayments = payments.filter((p) => p.paymentStatus === PaymentStatus.PENDING).length;
   const totalAvailableSeats = events.reduce((sum, ev) => sum + ev.availableSeats, 0);
-  const totalRevenue = confirmedBookings.reduce((sum, b) => sum + b.totalPrice, 0);
+  // Only verified successful payments count toward revenue (pending, failed, and refunded are excluded).
+  const totalRevenue = payments
+    .filter((p) => p.paymentStatus === PaymentStatus.SUCCESS)
+    .reduce((sum, p) => sum + p.amount, 0);
 
   return {
     summary: {
       totalEvents: events.length,
-      totalBookings: confirmedBookings.length,
+      totalBookings: bookings.length,
+      totalConfirmedBookings,
+      totalPendingBookings,
+      totalCancelledBookings,
+      totalExpiredBookings,
+      pendingPayments,
       totalAvailableSeats,
-      totalRevenue,
+      totalRevenue: Math.round(totalRevenue * 100) / 100,
     },
     events,
     bookings,
+    payments,
   };
 }
 
@@ -85,6 +108,7 @@ export async function searchEvents(filters: SearchEventsInput) {
   const now = new Date();
   const andConditions: Prisma.EventWhereInput[] = [
     {
+      status: EventStatus.ACTIVE,
       dateTime: {
         gt: filters.startDate && filters.startDate > now ? filters.startDate : now,
         ...(filters.endDate ? { lte: filters.endDate } : {}),
@@ -97,6 +121,7 @@ export async function searchEvents(filters: SearchEventsInput) {
       OR: [
         { name: { contains: filters.q } },
         { venue: { contains: filters.q } },
+        { city: { contains: filters.q } },
         { category: { contains: filters.q } },
         { eventCode: { contains: filters.q } },
       ],
@@ -109,6 +134,10 @@ export async function searchEvents(filters: SearchEventsInput) {
 
   if (filters.venue) {
     andConditions.push({ venue: { contains: filters.venue } });
+  }
+
+  if (filters.city) {
+    andConditions.push({ city: { contains: filters.city } });
   }
 
   if (filters.category) {
@@ -175,11 +204,13 @@ export async function updateEvent(id: string, input: UpdateEventInput) {
         ...(input.eventCode !== undefined ? { eventCode: input.eventCode } : {}),
         ...(input.name !== undefined ? { name: input.name } : {}),
         ...(input.venue !== undefined ? { venue: input.venue } : {}),
+        ...(input.city !== undefined ? { city: input.city } : {}),
         ...(input.category !== undefined ? { category: input.category } : {}),
         ...(input.description !== undefined ? { description: input.description || null } : {}),
         ...(input.imageUrl !== undefined ? { imageUrl: input.imageUrl || null } : {}),
         ...(input.dateTime !== undefined ? { dateTime: input.dateTime } : {}),
         ...(input.ticketPrice !== undefined ? { ticketPrice: input.ticketPrice } : {}),
+        ...(input.status !== undefined ? { status: input.status } : {}),
         totalSeats: nextTotalSeats,
         availableSeats: nextAvailableSeats,
       },
