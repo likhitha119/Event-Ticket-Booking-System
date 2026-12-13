@@ -19,13 +19,17 @@ All user, event, and booking data is persisted in a local SQLite database file (
   - User login (`POST /api/auth/login`) returning signed JWTs.
   - Protected routes verified via `authenticate` and `requireAdmin` middleware.
 - **Dynamic Event Discovery & Search**
-  - Upcoming event listing (`GET /api/events`) automatically excludes past events.
-  - Multi-criteria search (`GET /api/events/search`) supporting event name/keyword, venue, category, date range, minimum price, and maximum price.
-- **Transactional Booking & Cancellation**
-  - Ticket booking (`POST /api/events/:id/book`) enforces whole-number quantities `>= 1`, blocks past events, calculates `totalPrice = ticketPrice × tickets` at booking time, and executes an atomic conditional seat decrement inside `prisma.$transaction` so concurrent requests cannot oversell available seats.
-  - Booking history (`GET /api/bookings/me`) and owner-only pre-event cancellation (`POST /api/bookings/:id/cancel`) that atomically restores cancelled tickets to `availableSeats` and rejects double cancellation.
+  - Seeded with **28 realistic upcoming events** across **10 categories** (`Music`, `Technology`, `Sports`, `Theatre`, `Comedy`, `Workshop`, `Cultural`, `College`, `Business`, `Dance & Entertainment`) with INR (`₹`) pricing and city metadata.
+  - Upcoming event listing (`GET /api/events`) automatically excludes past or cancelled events.
+  - Multi-criteria search (`GET /api/events/search`) supporting event name/keyword, city, venue, category, date range, minimum price, and maximum price.
+- **Reservation Holds, UPI Checkout & Payment Verification**
+  - Booking (`POST /api/events/:id/book`) places a temporary 10-minute seat hold (`PENDING`, `expiresAt`) inside an atomic transaction (`prisma.$transaction`) so concurrent requests cannot oversell seats and unpaid holds automatically expire and restore seats.
+  - UPI Checkout (`POST /api/payments/create-order`, `POST /api/payments/verify`, `GET /api/payments/:id/status`) supports `MOCK_SANDBOX` mode (UPI ID, UPI QR, Google Pay, PhonePe, Paytm, plus failed-payment retry) with HMAC-SHA256 signature verification and Razorpay-ready backend design.
+- **Automated PDF Tickets & QR Verification**
+  - Verified payments automatically generate individual `Ticket` units (`ticketNumber` + non-guessable `verificationToken`) and stream A4 printable multi-page PDF tickets (`GET /api/bookings/:id/ticket`) with embedded QR codes via `pdfkit` and `qrcode`.
+  - Ticket QR verification (`GET /api/tickets/verify/:ticketId`) checks ticket existence, booking confirmation, and cancellation state without leaking private customer details publicly.
 - **Admin Operations Console**
-  - Create, edit, and delete events; add seats (`POST /api/events/:id/add-seats`); view live summary metrics and customer bookings (`GET /api/events/admin/overview`).
+  - Create, edit, and delete events; add seats (`POST /api/events/:id/add-seats`); verify ticket QR codes; and view summary analytics (counting only verified `SUCCESS` payments as revenue).
 
 ---
 
@@ -242,16 +246,12 @@ cd frontend && npm run build
 
 ## Test Coverage Report
 
-### Backend (`backend/npm run test:coverage`) — 31/31 tests passing across 4 suites
-- **All files:** `90.61%` Statements | `71.24%` Branches | `100%` Functions | `90.61%` Lines
-- `src/routes/`: `100%` Statements
-- `src/validators/`: `100%` Statements
-- `src/services/`: `90.62%` Statements (`authService.ts` `97.46%`, `bookingService.ts` `91.73%`, `eventService.ts` `86.95%`)
-- `src/controllers/`: `89.6%` Statements
+### Backend (`backend/npm run test:coverage`) — 46/46 tests passing across 8 suites
+- **All files:** `89.58%` Statements | `74.75%` Branches | `96.92%` Functions | `89.58%` Lines
 
-### Frontend (`frontend/npm run test:coverage`) — 10/10 tests passing across 7 suites
-- **All files:** `77.74%` Statements | `70.42%` Branches | `58.53%` Functions | `77.74%` Lines
-- `src/pages/`: `87.7%` Statements (`LoginPage.tsx` `100%`, `LandingPage.tsx` `95.83%`, `RegisterPage.tsx` `94.73%`, `EventDetailsPage.tsx` `88.53%`, `MyBookingsPage.tsx` `88.05%`, `EventsPage.tsx` `83.89%`, `AdminDashboardPage.tsx` `81.17%`)
+### Frontend (`frontend/npm run test:coverage`) — 13/13 tests passing across 9 suites
+- **All files:** `77.65%` Statements | `70.29%` Branches | `59.45%` Functions | `77.65%` Lines
+- `src/pages/`: `86.64%` Statements (`LoginPage.tsx` `100%`, `LandingPage.tsx` `95.93%`, `RegisterPage.tsx` `94.73%`, `CheckoutPaymentPage.tsx` `87.42%`, `EventDetailsPage.tsx` `87.13%`, `MyBookingsPage.tsx` `85.88%`, `BookingConfirmationPage.tsx` `85.02%`, `AdminDashboardPage.tsx` `82.67%`, `EventsPage.tsx` `81.54%`)
 
 ---
 
