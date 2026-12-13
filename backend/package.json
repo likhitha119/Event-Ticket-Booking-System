@@ -14,11 +14,12 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:push": "prisma db push",
     "prisma:seed": "tsx prisma/seed.ts",
-    "prisma:pg:generate": "prisma generate --schema=prisma/schema.postgresql.prisma",
-    "prisma:pg:push": "prisma db push --schema=prisma/schema.postgresql.prisma",
-    "build:prod": "prisma generate --schema=prisma/schema.postgresql.prisma && tsc",
-    "vercel-build": "prisma generate --schema=prisma/schema.postgresql.prisma && tsc",
-    "start:prod": "prisma db push --schema=prisma/schema.postgresql.prisma && tsx prisma/seed.ts && node dist/server.js"
+    "prisma:pg:generate": "prisma generate --schema=prisma/postgresql/schema.prisma",
+    "prisma:pg:migrate": "prisma migrate deploy --schema=prisma/postgresql/schema.prisma",
+    "prisma:pg:push": "prisma db push --schema=prisma/postgresql/schema.prisma",
+    "build:prod": "prisma generate --schema=prisma/postgresql/schema.prisma && tsc",
+    "vercel-build": "prisma generate --schema=prisma/postgresql/schema.prisma && tsc && node scripts/vercel-deploy.js",
+    "start:prod": "prisma migrate deploy --schema=prisma/postgresql/schema.prisma && tsx prisma/seed.ts && node dist/server.js"
   },
   "dependencies": {
     "@prisma/client": "^6.6.0",

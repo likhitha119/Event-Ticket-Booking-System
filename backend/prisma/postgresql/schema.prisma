@@ -1,0 +1,130 @@
+generator client {
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  USER
+  ADMIN
+}
+
+enum EventStatus {
+  ACTIVE
+  CANCELLED
+  COMPLETED
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  EXPIRED
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+}
+
+enum TicketStatus {
+  VALID
+  CANCELLED
+  USED
+}
+
+model User {
+  id        String    @id @default(cuid())
+  name      String
+  email     String    @unique
+  password  String
+  role      Role      @default(USER)
+  createdAt DateTime  @default(now())
+  bookings  Booking[]
+}
+
+model Event {
+  id             String      @id @default(cuid())
+  eventCode      String      @unique
+  name           String
+  venue          String
+  city           String      @default("Bengaluru")
+  category       String
+  description    String?
+  imageUrl       String?
+  dateTime       DateTime
+  ticketPrice    Float
+  totalSeats     Int
+  availableSeats Int
+  status         EventStatus @default(ACTIVE)
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+  bookings       Booking[]
+
+  @@index([dateTime])
+  @@index([category])
+  @@index([city])
+  @@index([venue])
+  @@index([ticketPrice])
+  @@index([status])
+}
+
+model Booking {
+  id            String        @id @default(cuid())
+  userId        String
+  eventId       String
+  tickets       Int
+  totalPrice    Float
+  bookedAt      DateTime      @default(now())
+  expiresAt     DateTime?
+  confirmedAt   DateTime?
+  status        BookingStatus @default(PENDING)
+  user          User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event         Event         @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  payments      Payment[]
+  issuedTickets Ticket[]
+
+  @@index([userId])
+  @@index([eventId])
+  @@index([status])
+  @@index([expiresAt])
+}
+
+model Payment {
+  id                   String        @id @default(cuid())
+  bookingId            String
+  amount               Float
+  currency             String        @default("INR")
+  paymentMethod        String
+  provider             String        @default("MOCK_SANDBOX")
+  orderId              String        @unique
+  upiId                String?
+  transactionReference String?       @unique
+  paymentStatus        PaymentStatus @default(PENDING)
+  failureReason        String?
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+  booking              Booking       @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId])
+  @@index([paymentStatus])
+}
+
+model Ticket {
+  id                String       @id @default(cuid())
+  bookingId         String
+  ticketNumber      String       @unique
+  verificationToken String       @unique
+  unitIndex         Int
+  status            TicketStatus @default(VALID)
+  createdAt         DateTime     @default(now())
+  booking           Booking      @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+
+  @@index([bookingId])
+}

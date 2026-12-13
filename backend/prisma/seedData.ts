@@ -442,14 +442,17 @@ export async function seedEvents(prisma: PrismaClient) {
   const results = [];
 
   for (const ev of events) {
-    const record = await prisma.event.upsert({
+    const existing = await prisma.event.findUnique({
       where: { eventCode: ev.eventCode },
-      update: {
-        city: ev.city,
-        imageUrl: ev.imageUrl,
-        description: ev.description,
-      },
-      create: {
+    });
+
+    if (existing) {
+      results.push(existing);
+      continue;
+    }
+
+    const record = await prisma.event.create({
+      data: {
         ...ev,
         availableSeats: ev.totalSeats,
       },

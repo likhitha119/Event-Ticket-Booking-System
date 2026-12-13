@@ -18,24 +18,32 @@ async function main() {
     );
   }
 
-  const hashedPassword = await bcrypt.hash(adminPassword, 10);
-
-  const admin = await prisma.user.upsert({
+  const existingAdmin = await prisma.user.findUnique({
     where: { email: adminEmail },
-    update: {
-      name: adminName,
-      password: hashedPassword,
-      role: Role.ADMIN,
-    },
-    create: {
-      name: adminName,
-      email: adminEmail,
-      password: hashedPassword,
-      role: Role.ADMIN,
-    },
+    select: { id: true, email: true, role: true },
   });
 
-  console.log(`Seeded admin account: ${admin.email}`);
+  if (existingAdmin) {
+    if (existingAdmin.role !== Role.ADMIN) {
+      await prisma.user.update({
+        where: { id: existingAdmin.id },
+        data: { role: Role.ADMIN },
+      });
+    }
+    console.log(`Admin account already exists (preserved): ${existingAdmin.email}`);
+  } else {
+    const hashedPassword = await bcrypt.hash(adminPassword, 10);
+    const admin = await prisma.user.create({
+      data: {
+        name: adminName,
+        email: adminEmail,
+        password: hashedPassword,
+        role: Role.ADMIN,
+      },
+      select: { email: true },
+    });
+    console.log(`Seeded new admin account: ${admin.email}`);
+  }
 
   const seeded = await seedEvents(prisma);
   console.log(`Seeded ${seeded.length} upcoming events.`);

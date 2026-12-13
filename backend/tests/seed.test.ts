@@ -47,9 +47,18 @@ describe('Event Seed Data', () => {
       expect(ev.ticketPrice).toBeGreaterThan(0);
     }
 
-    // Re-running seed must be idempotent without duplicate event codes
+    // Re-running seed must be idempotent without duplicate event codes or overwriting edits
+    await prisma.event.update({
+      where: { eventCode: stored[0].eventCode },
+      data: { availableSeats: stored[0].availableSeats - 5 },
+    });
     await seedEvents(prisma);
     const afterSecondRun = await prisma.event.count();
     expect(afterSecondRun).toBe(stored.length);
+
+    const preserved = await prisma.event.findUnique({
+      where: { eventCode: stored[0].eventCode },
+    });
+    expect(preserved?.availableSeats).toBe(stored[0].availableSeats - 5);
   });
 });

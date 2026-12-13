@@ -60,7 +60,7 @@ app.use(
 
 app.use(express.json({ limit: '1mb' }));
 
-app.get('/api/health', async (_req, res, next) => {
+app.get('/api/health', async (_req, res) => {
   try {
     await prisma.$queryRaw`SELECT 1`;
     res.status(200).json({
@@ -68,8 +68,12 @@ app.get('/api/health', async (_req, res, next) => {
       database: 'connected',
       paymentMode: getPaymentMode(),
     });
-  } catch (error) {
-    next(error);
+  } catch {
+    res.status(503).json({
+      status: 'degraded',
+      database: 'disconnected',
+      paymentMode: getPaymentMode(),
+    });
   }
 });
 
