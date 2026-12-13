@@ -1,5 +1,15 @@
 import axios from 'axios';
-import { AdminOverview, BookingItem, EventItem, EventSearchParams, User } from '../types';
+import {
+  AdminOverview,
+  BookingItem,
+  EventItem,
+  EventSearchParams,
+  EventStatus,
+  PaymentItem,
+  PaymentMethod,
+  TicketVerificationResult,
+  User,
+} from '../types';
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || '/api',
@@ -60,12 +70,14 @@ export const eventsApi = {
     eventCode: string;
     name: string;
     venue: string;
+    city?: string;
     category: string;
     description?: string;
     imageUrl?: string;
     dateTime: string;
     ticketPrice: number;
     totalSeats: number;
+    status?: EventStatus;
   }) => {
     const res = await api.post<{ event: EventItem }>('/events', payload);
     return res.data.event;
@@ -76,12 +88,14 @@ export const eventsApi = {
       eventCode: string;
       name: string;
       venue: string;
+      city: string;
       category: string;
       description: string;
       imageUrl: string;
       dateTime: string;
       ticketPrice: number;
       totalSeats: number;
+      status: EventStatus;
     }>,
   ) => {
     const res = await api.put<{ event: EventItem }>(`/events/${id}`, payload);
@@ -110,9 +124,73 @@ export const bookingsApi = {
     const res = await api.get<{ bookings: BookingItem[] }>('/bookings/me');
     return res.data.bookings;
   },
+  getById: async (bookingId: string) => {
+    const res = await api.get<{ booking: BookingItem }>(`/bookings/${bookingId}`);
+    return res.data.booking;
+  },
   cancel: async (bookingId: string) => {
     const res = await api.post<{ booking: BookingItem }>(`/bookings/${bookingId}/cancel`);
     return res.data.booking;
+  },
+  downloadTicketPdf: async (bookingId: string) => {
+    const res = await api.get<Blob>(`/bookings/${bookingId}/ticket`, {
+      responseType: 'blob',
+    });
+    return res.data;
+  },
+};
+
+export const paymentsApi = {
+  createOrder: async (payload: {
+    bookingId: string;
+    paymentMethod: PaymentMethod;
+    upiId?: string;
+  }) => {
+    const res = await api.post<{
+      mode: 'MOCK_SANDBOX' | 'RAZORPAY';
+      payment: PaymentItem;
+      booking: BookingItem;
+      upiUri: string;
+    }>('/payments/create-order', payload);
+    return res.data;
+  },
+  sandboxCallback: async (payload: { paymentId: string; outcome: 'SUCCESS' | 'FAILED' }) => {
+    const res = await api.post<{
+      paymentId: string;
+      orderId: string;
+      transactionReference: string;
+      signature: string;
+      outcome: 'SUCCESS' | 'FAILED';
+    }>('/payments/sandbox-callback', payload);
+    return res.data;
+  },
+  verify: async (payload: {
+    paymentId: string;
+    orderId: string;
+    transactionReference: string;
+    signature: string;
+    outcome?: 'SUCCESS' | 'FAILED';
+  }) => {
+    const res = await api.post<{
+      verified: boolean;
+      payment: PaymentItem;
+      booking: BookingItem;
+      message?: string;
+    }>('/payments/verify', payload);
+    return res.data;
+  },
+  getStatus: async (paymentId: string) => {
+    const res = await api.get<{ payment: PaymentItem }>(`/payments/${paymentId}/status`);
+    return res.data.payment;
+  },
+};
+
+export const ticketsApi = {
+  verify: async (ticketId: string) => {
+    const res = await api.get<TicketVerificationResult>(
+      `/tickets/verify/${encodeURIComponent(ticketId)}`,
+    );
+    return res.data;
   },
 };
 
