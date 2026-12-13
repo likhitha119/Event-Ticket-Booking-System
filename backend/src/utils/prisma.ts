@@ -1,5 +1,17 @@
 import { PrismaClient } from '@prisma/client';
 
-const prisma = new PrismaClient();
+const datasourceUrl = process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL;
+
+const prisma = new PrismaClient(
+  datasourceUrl
+    ? {
+        datasources: {
+          db: {
+            url: datasourceUrl,
+          },
+        },
+      }
+    : undefined,
+);
 
 export default prisma;
