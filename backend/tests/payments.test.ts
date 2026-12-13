@@ -258,9 +258,20 @@ describe('Reservation Expiry & UPI Payment Flow', () => {
     const badOrder = await request(app)
       .post('/api/payments/create-order')
       .set('Authorization', `Bearer ${otherUserToken}`)
-      .send({ bookingId: bookRes.body.booking.id, paymentMethod: 'UPI_ID', upiId: 'x@upi' });
+      .send({ bookingId: bookRes.body.booking.id, paymentMethod: 'UPI_ID', upiId: 'rohan@okicici' });
 
     expect(badOrder.status).toBe(403);
+
+    const validOrder = await request(app)
+      .post('/api/payments/create-order')
+      .set('Authorization', `Bearer ${userToken}`)
+      .send({ bookingId: bookRes.body.booking.id, paymentMethod: 'UPI_ID', upiId: 'priya@okaxis' });
+    expect(validOrder.status).toBe(201);
+
+    const badStatus = await request(app)
+      .get(`/api/payments/${validOrder.body.payment.id}/status`)
+      .set('Authorization', `Bearer ${otherUserToken}`);
+    expect(badStatus.status).toBe(403);
   });
 
   it('expires unpaid reservations past expiresAt and restores available seats', async () => {

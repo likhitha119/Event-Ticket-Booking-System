@@ -1,6 +1,12 @@
 import { Request, Response, NextFunction } from 'express';
+import { Role } from '@prisma/client';
 import { bookTicketsSchema } from '../validators/bookingValidator';
-import { bookTickets, cancelBooking, getUserBookings } from '../services/bookingService';
+import {
+  bookTickets,
+  cancelBooking,
+  getBookingById,
+  getUserBookings,
+} from '../services/bookingService';
 
 export async function bookEventHandler(req: Request, res: Response, next: NextFunction) {
   try {
@@ -16,6 +22,19 @@ export async function getMyBookingsHandler(req: Request, res: Response, next: Ne
   try {
     const bookings = await getUserBookings(req.user!.userId);
     res.status(200).json({ bookings });
+  } catch (error) {
+    next(error);
+  }
+}
+
+export async function getBookingByIdHandler(req: Request, res: Response, next: NextFunction) {
+  try {
+    const booking = await getBookingById(
+      req.user!.userId,
+      String(req.params.id),
+      req.user!.role === Role.ADMIN,
+    );
+    res.status(200).json({ booking });
   } catch (error) {
     next(error);
   }

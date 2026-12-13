@@ -1,6 +1,7 @@
 import { BookingStatus, EventStatus, PaymentStatus, Prisma } from '@prisma/client';
 import prisma from '../utils/prisma';
 import { AppError } from '../utils/errors';
+import { releaseExpiredReservations } from './bookingService';
 import {
   CreateEventInput,
   SearchEventsInput,
@@ -35,6 +36,7 @@ export async function createEvent(input: CreateEventInput) {
 }
 
 export async function listUpcomingEvents() {
+  await releaseExpiredReservations();
   return prisma.event.findMany({
     where: {
       status: EventStatus.ACTIVE,
@@ -47,6 +49,7 @@ export async function listUpcomingEvents() {
 }
 
 export async function listAllEventsWithStats() {
+  await releaseExpiredReservations();
   const events = await prisma.event.findMany({
     orderBy: { dateTime: 'desc' },
     include: {
@@ -105,6 +108,7 @@ export async function listAllEventsWithStats() {
 }
 
 export async function searchEvents(filters: SearchEventsInput) {
+  await releaseExpiredReservations();
   const now = new Date();
   const andConditions: Prisma.EventWhereInput[] = [
     {
@@ -160,6 +164,7 @@ export async function searchEvents(filters: SearchEventsInput) {
 }
 
 export async function getEventById(id: string) {
+  await releaseExpiredReservations();
   const event = await prisma.event.findUnique({ where: { id } });
   if (!event) {
     throw new AppError('Event not found', 404);

@@ -87,7 +87,7 @@ describe('Booking & Cancellation APIs', () => {
     await prisma.$disconnect();
   });
 
-  it('creates a confirmed booking, calculates total price, and decrements available seats', async () => {
+  it('creates a pending reservation with seat hold, calculates total price, and decrements available seats', async () => {
     const res = await request(app)
       .post(`/api/events/${upcomingEventId}/book`)
       .set('Authorization', `Bearer ${userOneToken}`)
@@ -98,7 +98,7 @@ describe('Booking & Cancellation APIs', () => {
       eventId: upcomingEventId,
       tickets: 3,
       totalPrice: 136.5,
-      status: 'CONFIRMED',
+      status: 'PENDING',
     });
 
     const eventAfter = await prisma.event.findUnique({ where: { id: upcomingEventId } });
@@ -263,7 +263,7 @@ describe('Booking & Cancellation APIs', () => {
     expect(finalEvent?.availableSeats).toBe(1);
 
     const totalBookedTickets = await prisma.booking.aggregate({
-      where: { eventId: limitedEventId, status: 'CONFIRMED' },
+      where: { eventId: limitedEventId, status: { in: ['PENDING', 'CONFIRMED'] } },
       _sum: { tickets: true },
     });
     expect(totalBookedTickets._sum.tickets).toBe(4);
