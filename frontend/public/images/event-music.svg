@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="800" y2="450" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1e1b4b"/>
+      <stop offset="50%" stop-color="#6d28d9"/>
+      <stop offset="100%" stop-color="#ec4899"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#bg)"/>
+  <circle cx="620" cy="120" r="160" fill="#f472b6" opacity="0.22"/>
+  <circle cx="180" cy="360" r="140" fill="#818cf8" opacity="0.22"/>
+  <path d="M0 310 C180 220, 320 390, 500 280 C650 190, 720 260, 800 210" stroke="#fdf4ff" stroke-width="4" opacity="0.6" fill="none"/>
+  <path d="M0 340 C200 250, 340 420, 520 310 C670 220, 740 290, 800 240" stroke="#f9a8d4" stroke-width="2" opacity="0.5" fill="none"/>
+  <g fill="#ffffff" opacity="0.88">
+    <rect x="90" y="150" width="14" height="80" rx="7"/>
+    <rect x="118" y="110" width="14" height="120" rx="7"/>
+    <rect x="146" y="135" width="14" height="95" rx="7"/>
+    <rect x="174" y="95" width="14" height="135" rx="7"/>
+    <rect x="202" y="140" width="14" height="90" rx="7"/>
+  </g>
+</svg>
